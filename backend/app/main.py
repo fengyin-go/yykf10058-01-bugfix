@@ -36,9 +36,14 @@ def overview() -> dict[str, object]:
     return store.overview()
 
 
-# 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
-# 否则固定路径会被动态路径抢先匹配。
+# 资源路由含 /api/{module}/{entry_id} 动态路径，会抢先匹配固定路径，
+# 因此含具体子路径的 feature / pipeline 路由必须在资源路由之前注册。
+from app.routers import pipeline as pipeline_module
+
 app.include_router(feature_router)
 app.include_router(intake_router)
+app.include_router(pipeline_module.router)
 for module in ROUTERS:
+    if module.router is pipeline_module.router:
+        continue
     app.include_router(module.router)

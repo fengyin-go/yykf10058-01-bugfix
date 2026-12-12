@@ -22,7 +22,7 @@ class FilterService(BaseModuleService):
     def match_entry(self, entry: dict[str, Any]) -> dict[str, Any]:
         """对日志条目执行过滤器链匹配。"""
         filters = store.rows(self.MODULE)
-        filters = sorted(filters, key=lambda f: int(f.get("执行顺序", "999") or "999"))
+        filters = sorted(filters, key=lambda f: self._order_key(f.get("执行顺序")))
         matched = []
         for flt in filters:
             condition = str(flt.get("匹配条件", ""))
@@ -30,6 +30,14 @@ class FilterService(BaseModuleService):
             if self._eval_condition(entry, condition):
                 matched.append({"filter": flt, "action": action})
         return {"matched": len(matched) > 0, "applied": matched, "count": len(matched)}
+
+    @staticmethod
+    def _order_key(value: Any) -> int:
+        """执行顺序可能是非数字的样例数据，无法解析时排到末尾，避免管道 500。"""
+        try:
+            return int(str(value).strip())
+        except (TypeError, ValueError):
+            return 999
 
     @staticmethod
     def _eval_condition(entry: dict, condition: str) -> bool:
